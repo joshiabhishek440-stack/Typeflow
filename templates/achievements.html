@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Achievements — TypeFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .badge-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      text-align: center;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .badge-card.earned {
+      border-color: rgba(124,106,247,0.35);
+      background: rgba(124,106,247,0.06);
+    }
+    .badge-card.earned:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md), 0 0 20px rgba(124,106,247,0.2);
+    }
+    .badge-card.locked {
+      opacity: 0.45;
+      filter: grayscale(1);
+    }
+    .badge-icon { font-size: 40px; margin-bottom: 12px; display: block; }
+    .badge-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+    .badge-desc {
+      font-size: 0.775rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .badge-earned-at {
+      margin-top: 10px;
+      font-size: 0.7rem;
+      color: var(--accent);
+      font-family: var(--font-mono);
+    }
+    .badge-lock {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 14px;
+      opacity: 0.4;
+    }
+    .progress-bar-wrap {
+      background: var(--bg-secondary);
+      border-radius: 40px;
+      height: 8px;
+      overflow: hidden;
+      margin: 16px 0;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 40px;
+      transition: width 1s ease;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="/dashboard" class="navbar-brand">
+        <div class="navbar-icon">⌨️</div>
+        <span class="navbar-title">Type<span>Flow</span></span>
+      </a>
+      <div class="navbar-menu">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+        <a href="/dashboard" class="btn btn-ghost btn-sm">← Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="result-container">
+    <div class="page-header" style="animation: fadeUp 0.4s ease both;">
+      <h1 class="page-title">🎖️ Achievements</h1>
+      <p class="page-subtitle">Earn badges by hitting milestones. Keep typing to unlock them all!</p>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:28px;">
+      <div class="card-header">
+        <div class="card-title">Progress</div>
+        <div class="card-badge">{{ earned_count }} / {{ total }} unlocked</div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" style="width: {{ (earned_count / total * 100) | round }}%"></div>
+      </div>
+      <div style="font-size:0.85rem;color:var(--text-muted);">
+        {{ total - earned_count }} badges remaining. Keep practicing!
+      </div>
+    </div>
+
+    <div class="badges-grid">
+      {% for badge in badges %}
+      <div class="badge-card {% if badge.earned %}earned{% else %}locked{% endif %}">
+        {% if not badge.earned %}<span class="badge-lock">🔒</span>{% endif %}
+        <span class="badge-icon">{{ badge.icon }}</span>
+        <div class="badge-name">{{ badge.name }}</div>
+        <div class="badge-desc">{{ badge.desc }}</div>
+        {% if badge.earned and badge.earned_at %}
+        <div class="badge-earned-at">✅ {{ badge.earned_at[:10] }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="page-actions">
+      <a href="/test" class="btn btn-primary btn-lg">🚀 Start a Test</a>
+      <a href="/dashboard" class="btn btn-ghost btn-lg">← Dashboard</a>
+    </div>
+  </main>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.dataset.theme === 'dark';
+      html.dataset.theme = isDark ? 'light' : 'dark';
+      document.querySelector('.theme-toggle').textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('theme', html.dataset.theme);
+    }
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      document.documentElement.dataset.theme = saved;
+      document.querySelector('.theme-toggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+    }
+  </script>
+</body>
+</html>

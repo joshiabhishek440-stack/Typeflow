@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — TypeFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="/dashboard" class="navbar-brand">
+        <div class="navbar-icon">⌨️</div>
+        <span class="navbar-title">Type<span>Flow</span></span>
+      </a>
+      <div class="navbar-menu">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+        <div class="user-chip">
+          <div class="user-avatar">{{ username[0].upper() }}</div>
+          {{ username }}
+        </div>
+        <a href="/logout" class="btn btn-danger btn-sm">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="dashboard-container">
+
+    <div class="dashboard-header">
+      <div class="dashboard-greeting">Your Dashboard</div>
+      <h1>Welcome back, <span class="highlight">{{ username }}</span> 👋</h1>
+      <p>Here's how you're performing. Keep pushing your limits!</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon-wrap purple">📊</div>
+        <div class="stat-label">Tests Completed</div>
+        <div class="stat-value" data-target="{{ test_count }}">{{ test_count }}</div>
+        <div class="stat-trend neutral">All time sessions</div>
+        <div class="stat-bar">
+          <div class="stat-bar-fill purple" style="width: {{ [test_count * 5, 100] | min }}%"></div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon-wrap teal">⚡</div>
+        <div class="stat-label">Average WPM</div>
+        <div class="stat-value" data-target="{{ avg_wpm }}">{{ avg_wpm }}</div>
+        <div class="stat-trend {% if avg_wpm >= 60 %}up{% else %}neutral{% endif %}">
+          {% if avg_wpm >= 80 %}🏆 Expert level
+          {% elif avg_wpm >= 60 %}✨ Above average
+          {% elif avg_wpm >= 40 %}📈 Keep going
+          {% else %}🌱 Just starting{% endif %}
+        </div>
+        <div class="stat-bar">
+          <div class="stat-bar-fill teal" style="width: {{ [avg_wpm, 100] | min }}%"></div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon-wrap pink">🎯</div>
+        <div class="stat-label">Avg Accuracy</div>
+        <div class="stat-value" data-target="{{ avg_accuracy }}">{{ avg_accuracy }}</div>
+        <div class="stat-trend {% if avg_accuracy >= 95 %}up{% else %}neutral{% endif %}">
+          {% if avg_accuracy >= 95 %}🔥 Excellent
+          {% elif avg_accuracy >= 85 %}👍 Good
+          {% else %}🎯 Focus on accuracy{% endif %}
+        </div>
+        <div class="stat-bar">
+          <div class="stat-bar-fill pink" style="width: {{ avg_accuracy }}%"></div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon-wrap purple">🚀</div>
+        <div class="stat-label">Personal Best WPM</div>
+        <div class="stat-value" data-target="{{ best_wpm }}">{{ best_wpm }}</div>
+        <div class="stat-trend up">Your highest score</div>
+        <div class="stat-bar">
+          <div class="stat-bar-fill purple" style="width: {{ [best_wpm, 100] | min }}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="action-section" style="grid-template-columns: repeat(3, 1fr);">
+      <a href="/test" class="action-card">
+        <div class="action-icon purple">🚀</div>
+        <div class="action-info">
+          <h3>Start New Test</h3>
+          <p>Challenge yourself and beat your record</p>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+
+      <a href="/result" class="action-card green">
+        <div class="action-icon green">📈</div>
+        <div class="action-info">
+          <h3>View Results</h3>
+          <p>Analyze your performance history</p>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+
+      <a href="/leaderboard" class="action-card" style="--hover-glow: rgba(251,191,36,0.2);">
+        <div class="action-icon" style="background:rgba(251,191,36,0.15);">🏆</div>
+        <div class="action-info">
+          <h3>Leaderboard</h3>
+          <p>See the top typists worldwide</p>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+
+      <a href="/achievements" class="action-card">
+        <div class="action-icon" style="background:rgba(247,37,133,0.15);">🎖️</div>
+        <div class="action-info">
+          <h3>Achievements</h3>
+          <p>{{ badge_count }}/{{ 11 }} badges earned</p>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+
+      <a href="/weak_keys" class="action-card">
+        <div class="action-icon" style="background:rgba(251,191,36,0.15);">🔑</div>
+        <div class="action-info">
+          <h3>Weak Keys</h3>
+          <p>See your slowest characters</p>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+
+      <a href="/coach" class="action-card">
+        <div class="action-icon" style="background:rgba(6,214,160,0.15);">🤖</div>
+        <div class="action-info">
+          <h3>AI Coach</h3>
+          <p>Get personalized typing tips</p>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+
+      <a href="/race" class="action-card">
+        <div class="action-icon" style="background:rgba(124,106,247,0.15);">🏎️</div>
+        <div class="action-info">
+          <h3>Multiplayer Race</h3>
+          <p>Race against other typists live</p>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+
+      <a href="/export?format=csv" class="action-card">
+        <div class="action-icon" style="background:rgba(6,214,160,0.15);">📥</div>
+        <div class="action-info">
+          <h3>Export CSV</h3>
+          <p>Download all your results</p>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+
+      <a href="/export?format=json" class="action-card">
+        <div class="action-icon" style="background:rgba(247,37,133,0.15);">📄</div>
+        <div class="action-info">
+          <h3>Export JSON</h3>
+          <p>Download results as JSON</p>
+        </div>
+        <div class="action-arrow">→</div>
+      </a>
+    </div>
+
+  </main>
+
+  <script>
+    function toggleTheme() {
+      const html   = document.documentElement;
+      const isDark = html.dataset.theme === 'dark';
+      html.dataset.theme = isDark ? 'light' : 'dark';
+      document.querySelector('.theme-toggle').textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('theme', html.dataset.theme);
+    }
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      document.documentElement.dataset.theme = saved;
+      document.querySelector('.theme-toggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+    }
+
+    document.querySelectorAll('.stat-value[data-target]').forEach(el => {
+      const target = parseInt(el.dataset.target) || 0;
+      let current  = 0;
+      const step   = Math.ceil(target / 40) || 1;
+      const timer  = setInterval(() => {
+        current = Math.min(current + step, target);
+        el.textContent = current;
+        if (current >= target) clearInterval(timer);
+      }, 30);
+    });
+  </script>
+</body>
+</html>

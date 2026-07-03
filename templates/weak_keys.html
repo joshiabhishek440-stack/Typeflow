@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weak Keys — TypeFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .keyboard {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 28px 0;
+      user-select: none;
+    }
+    .kb-row {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+    }
+    .key {
+      min-width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      transition: all 0.3s ease;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .key.heat-1 { background: rgba(251,191,36,0.15); border-color: rgba(251,191,36,0.3); color: #fbbf24; }
+    .key.heat-2 { background: rgba(234,138,36,0.25); border-color: rgba(234,138,36,0.4); color: #f59e0b; }
+    .key.heat-3 { background: rgba(220,80,36,0.35);  border-color: rgba(220,80,36,0.5);  color: #ef4444; }
+    .key.heat-4 { background: rgba(200,30,20,0.5);   border-color: rgba(200,30,20,0.7);  color: #fca5a5; }
+    .key.wide { min-width: 70px; }
+    .key.wider { min-width: 90px; }
+    .key.widest { min-width: 200px; }
+    .heat-legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot {
+      width: 14px; height: 14px; border-radius: 4px;
+    }
+    .top-errors {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .error-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+    }
+    .error-char {
+      font-family: var(--font-mono);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent-3);
+    }
+    .error-count {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .no-errors {
+      text-align: center;
+      padding: 48px;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="/dashboard" class="navbar-brand">
+        <div class="navbar-icon">⌨️</div>
+        <span class="navbar-title">Type<span>Flow</span></span>
+      </a>
+      <div class="navbar-menu">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+        <a href="/test" class="btn btn-ghost btn-sm">⌨️ Test</a>
+        <a href="/dashboard" class="btn btn-ghost btn-sm">← Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="result-container">
+    <div class="page-header" style="animation: fadeUp 0.4s ease both;">
+      <h1 class="page-title">🔑 Weak Key Detector</h1>
+      <p class="page-subtitle">Keys you miss most often, highlighted on the keyboard. Practice these!</p>
+    </div>
+
+    {% if keys %}
+    <!-- Top error keys -->
+    <div class="chart-card" style="margin-bottom:28px;">
+      <div class="card-header">
+        <div class="card-title">Most Missed Keys</div>
+        <div class="card-badge">{{ keys|length }} keys tracked</div>
+      </div>
+      <div class="top-errors">
+        {% for key in keys[:8] %}
+        <div class="error-card">
+          <div class="error-char">{{ key[0] if key[0] != ' ' else '␣' }}</div>
+          <div class="error-count">{{ key[1] }} errors</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Heatmap keyboard -->
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">Keyboard Heatmap</div>
+      </div>
+      <div class="heat-legend">
+        <span>Error frequency:</span>
+        <span class="legend-item"><span class="legend-dot" style="background:rgba(251,191,36,0.4)"></span> Low</span>
+        <span class="legend-item"><span class="legend-dot" style="background:rgba(234,138,36,0.5)"></span> Medium</span>
+        <span class="legend-item"><span class="legend-dot" style="background:rgba(220,80,36,0.6)"></span> High</span>
+        <span class="legend-item"><span class="legend-dot" style="background:rgba(200,30,20,0.8)"></span> Very High</span>
+      </div>
+
+      <div class="keyboard" id="keyboard">
+        <div class="kb-row" id="row-1"></div>
+        <div class="kb-row" id="row-2"></div>
+        <div class="kb-row" id="row-3"></div>
+        <div class="kb-row" id="row-4"></div>
+        <div class="kb-row" id="row-5"></div>
+      </div>
+    </div>
+
+    {% else %}
+    <div class="chart-card">
+      <div class="no-errors">
+        <div style="font-size:48px;margin-bottom:16px;">🎉</div>
+        <p>No weak keys yet! Complete some typing tests first.</p>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="page-actions">
+      <a href="/test" class="btn btn-primary btn-lg">🚀 Practice Now</a>
+      <a href="/dashboard" class="btn btn-ghost btn-lg">← Dashboard</a>
+    </div>
+  </main>
+
+  <script>
+    // Build keyboard layout
+    const rows = [
+      ['`','1','2','3','4','5','6','7','8','9','0','-','='],
+      ['q','w','e','r','t','y','u','i','o','p','[',']','\\'],
+      ['a','s','d','f','g','h','j','k','l',';',"'"],
+      ['z','x','c','v','b','n','m',',','.','/'],
+      [' ']
+    ];
+
+    // Error data from server
+    const errorData = {};
+    {% for key in keys %}
+    errorData[{{ key[0]|tojson }}] = {{ key[1] }};
+    {% endfor %}
+
+    const maxErrors = Math.max(...Object.values(errorData), 1);
+
+    function getHeatClass(char) {
+      const count = errorData[char] || 0;
+      if (!count) return '';
+      const ratio = count / maxErrors;
+      if (ratio > 0.75) return 'heat-4';
+      if (ratio > 0.5)  return 'heat-3';
+      if (ratio > 0.25) return 'heat-2';
+      return 'heat-1';
+    }
+
+    rows.forEach((row, idx) => {
+      const rowEl = document.getElementById(`row-${idx + 1}`);
+      row.forEach(char => {
+        const key = document.createElement('div');
+        key.className = 'key ' + getHeatClass(char);
+        if (char === ' ') { key.className += ' widest'; key.textContent = 'Space'; }
+        else key.textContent = char.toUpperCase();
+        if (errorData[char]) {
+          key.title = `${char === ' ' ? 'Space' : char}: ${errorData[char]} errors`;
+        }
+        rowEl.appendChild(key);
+      });
+    });
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.dataset.theme === 'dark';
+      html.dataset.theme = isDark ? 'light' : 'dark';
+      document.querySelector('.theme-toggle').textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('theme', html.dataset.theme);
+    }
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      document.documentElement.dataset.theme = saved;
+      document.querySelector('.theme-toggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+    }
+  </script>
+</body>
+</html>

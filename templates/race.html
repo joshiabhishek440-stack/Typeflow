@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multiplayer Race — TypeFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .race-container { max-width: 900px; margin: 0 auto; padding: 48px 24px; }
+
+    .racers-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .racer-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: var(--transition);
+    }
+    .racer-row.you { border-color: rgba(124,106,247,0.4); }
+    .racer-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-3));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 800; color: white;
+      flex-shrink: 0;
+    }
+    .racer-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      width: 100px;
+      flex-shrink: 0;
+    }
+    .racer-track {
+      flex: 1;
+      height: 10px;
+      background: var(--bg-secondary);
+      border-radius: 40px;
+      overflow: hidden;
+      position: relative;
+    }
+    .racer-fill {
+      height: 100%;
+      border-radius: 40px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+    .racer-wpm {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent);
+      width: 60px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .racer-emoji { font-size: 18px; }
+    .race-status {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-height: 32px;
+    }
+    .countdown-big {
+      font-size: 5rem;
+      font-weight: 900;
+      font-family: var(--font-mono);
+      text-align: center;
+      color: var(--accent);
+      animation: count-up 0.5s ease;
+      line-height: 1;
+      margin: 20px 0;
+    }
+    .finish-banner {
+      display: none;
+      text-align: center;
+      padding: 32px;
+      background: rgba(124,106,247,0.1);
+      border: 1px solid rgba(124,106,247,0.3);
+      border-radius: var(--radius-xl);
+      margin-bottom: 24px;
+      animation: fadeUp 0.5s ease both;
+    }
+    .finish-banner.show { display: block; }
+    .finish-place {
+      font-size: 3rem;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+    .finish-stats {
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+    .race-input-area { margin-top: 20px; }
+    .race-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      backdrop-filter: blur(10px);
+      animation: fadeUp 0.4s ease 0.1s both;
+    }
+    .room-bar {
+      display: flex; gap: 10px; margin-bottom: 24px; align-items: center; flex-wrap: wrap;
+    }
+    .room-bar input {
+      padding: 10px 14px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-family: var(--font-main);
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      outline: none;
+      width: 160px;
+    }
+    .room-bar input:focus { border-color: var(--accent); }
+    .room-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="/dashboard" class="navbar-brand">
+        <div class="navbar-icon">⌨️</div>
+        <span class="navbar-title">Type<span>Flow</span></span>
+      </a>
+      <div class="navbar-menu">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+        <a href="/test" class="btn btn-ghost btn-sm">⌨️ Solo</a>
+        <a href="/dashboard" class="btn btn-ghost btn-sm">← Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="race-container">
+    <div class="page-header" style="animation: fadeUp 0.4s ease both;">
+      <h1 class="page-title">🏎️ Multiplayer Race</h1>
+      <p class="page-subtitle">Race against other typists in real-time. Type faster to win!</p>
+    </div>
+
+    <!-- Room -->
+    <div class="race-card" style="margin-bottom:20px; padding:20px 28px;">
+      <div class="room-bar">
+        <span class="room-label">🚪 Room:</span>
+        <input type="text" id="room-input" placeholder="Room name" value="typeflow-1" maxlength="20">
+        <button class="btn btn-primary btn-sm" onclick="joinRoom()">Join Room</button>
+        <button class="btn btn-ghost btn-sm" onclick="createRoom()">+ Create Room</button>
+        <span id="room-status" style="font-size:0.8rem;color:var(--text-muted);margin-left:4px;"></span>
+      </div>
+    </div>
+
+    <!-- Countdown -->
+    <div id="countdown-wrap" style="display:none;">
+      <div class="countdown-big" id="countdown-num"></div>
+    </div>
+
+    <!-- Racers -->
+    <div class="racers-bar" id="racers-bar"></div>
+
+    <!-- Finish banner -->
+    <div class="finish-banner" id="finish-banner">
+      <div class="finish-place" id="finish-place"></div>
+      <div class="finish-stats" id="finish-stats"></div>
+    </div>
+
+    <!-- Race text + input -->
+    <div class="race-card" id="race-card">
+      <div class="race-status" id="race-status">Join a room to start racing!</div>
+
+      <div class="text-display" id="race-text" style="margin-bottom:20px;"></div>
+
+      <div class="input-area">
+        <span class="input-label">Type here</span>
+        <textarea id="race-input" class="input-box" style="min-height:100px;"
+          placeholder="Waiting for race to start..."
+          autocorrect="off" autocapitalize="off" spellcheck="false"
+          oninput="onRaceType()" disabled></textarea>
+      </div>
+
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:16px;">
+        <button class="btn btn-ghost" onclick="resetRace()">🔄 Reset</button>
+        <button class="btn btn-primary btn-lg" onclick="readyUp()" id="ready-btn">
+          ✅ Ready
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const ME = "{{ username }}";
+
+    // ── PASSAGE ──────────────────────────────────────────────────────────────
+    const RACE_TEXTS = [
+      "The quick brown fox jumps over the lazy dog near the riverbank every single morning.",
+      "Speed and accuracy are both important when it comes to becoming a great typist.",
+      "Practice makes perfect and consistent effort leads to remarkable improvement over time.",
+      "Technology connects the world and typing fast helps you work more efficiently each day.",
+      "The best typists focus on rhythm and flow rather than rushing through each word.",
+    ];
+
+    let raceText    = '';
+    let raceStarted = false;
+    let raceDone    = false;
+    let currentRoom = '';
+    let racers      = {};    // { name: { wpm, progress, done } }
+    let botIntervals= [];
+    let myWpm       = 0;
+
+    // ── BOTS ────────────────────────────────────────────────────────────────
+    const BOT_NAMES = ['KeyMaster99', 'SwiftFingers', 'TypeBot3000'];
+    const BOT_SPEEDS = [55, 70, 48]; // approx WPM
+
+    function addBots() {
+      BOT_NAMES.forEach((name, i) => {
+        racers[name] = { wpm: 0, progress: 0, done: false, isBot: true };
+      });
+    }
+
+    function startBots() {
+      botIntervals.forEach(clearInterval);
+      botIntervals = [];
+
+      BOT_NAMES.forEach((name, i) => {
+        const targetWpm = BOT_SPEEDS[i] + (Math.random() * 20 - 10);
+        const charsPerMs = (targetWpm * 5) / 60000;
+        let typed = 0;
+
+        const iv = setInterval(() => {
+          if (raceDone) { clearInterval(iv); return; }
+          typed += charsPerMs * 150 * (0.85 + Math.random() * 0.3);
+          typed = Math.min(typed, raceText.length);
+          const progress = typed / raceText.length * 100;
+          const elapsed = (Date.now() - raceStartTime) / 60000;
+          const words = typed / 5;
+          const wpm = elapsed > 0 ? Math.round(words / elapsed) : 0;
+
+          racers[name].progress = progress;
+          racers[name].wpm = wpm;
+
+          if (typed >= raceText.length && !racers[name].done) {
+            racers[name].done = true;
+            racers[name].progress = 100;
+            clearInterval(iv);
+          }
+
+          updateRacersUI();
+        }, 150);
+
+        botIntervals.push(iv);
+      });
+    }
+
+    // ── ROOM ─────────────────────────────────────────────────────────────────
+    function joinRoom() {
+      const room = document.getElementById('room-input').value.trim() || 'typeflow-1';
+      currentRoom = room;
+      document.getElementById('room-status').textContent = `✅ In room: ${room}`;
+
+      // Pick random text
+      raceText = RACE_TEXTS[Math.floor(Math.random() * RACE_TEXTS.length)];
+      renderRaceText(-1);
+
+      // Setup racers (me + bots)
+      racers = {};
+      racers[ME] = { wpm: 0, progress: 0, done: false, isBot: false };
+      addBots();
+      updateRacersUI();
+
+      document.getElementById('race-status').textContent = 'Room joined! Click Ready when you are.';
+      document.getElementById('ready-btn').disabled = false;
+    }
+
+    function createRoom() {
+      const id = 'room-' + Math.random().toString(36).substr(2, 6);
+      document.getElementById('room-input').value = id;
+      joinRoom();
+    }
+
+    // ── READY / COUNTDOWN ────────────────────────────────────────────────────
+    let raceStartTime = null;
+
+    function readyUp() {
+      if (!currentRoom) { joinRoom(); return; }
+      document.getElementById('ready-btn').disabled = true;
+      document.getElementById('race-status').textContent = 'Get ready...';
+
+      let count = 3;
+      const cw = document.getElementById('countdown-wrap');
+      const cn = document.getElementById('countdown-num');
+      cw.style.display = 'block';
+      cn.textContent = count;
+
+      const cd = setInterval(() => {
+        count--;
+        if (count > 0) {
+          cn.textContent = count;
+        } else {
+          clearInterval(cd);
+          cw.style.display = 'none';
+          startRace();
+        }
+      }, 1000);
+    }
+
+    function startRace() {
+      raceStarted = true;
+      raceDone = false;
+      raceStartTime = Date.now();
+
+      document.getElementById('race-status').textContent = '🏁 GO! Type as fast as you can!';
+      const inp = document.getElementById('race-input');
+      inp.disabled = false;
+      inp.value = '';
+      inp.focus();
+
+      startBots();
+    }
+
+    // ── TYPING ───────────────────────────────────────────────────────────────
+    function onRaceType() {
+      if (!raceStarted || raceDone) return;
+      const inp = document.getElementById('race-input');
+      const typed = inp.value;
+
+      renderRaceText(typed.length);
+
+      const progress = Math.min(typed.length / raceText.length * 100, 100);
+      const elapsed = (Date.now() - raceStartTime) / 60000;
+      const words = typed.trim().split(/\s+/).length;
+      myWpm = elapsed > 0 ? Math.round(words / elapsed) : 0;
+
+      racers[ME].progress = progress;
+      racers[ME].wpm = myWpm;
+      updateRacersUI();
+
+      if (typed.length >= raceText.length) {
+        finishRace();
+      }
+    }
+
+    function renderRaceText(typedLen) {
+      const el = document.getElementById('race-text');
+      if (!raceText) { el.textContent = 'Waiting...'; return; }
+      const inp = document.getElementById('race-input')?.value || '';
+      let html = '';
+      for (let i = 0; i < raceText.length; i++) {
+        const ch = raceText[i] === ' ' ? '&nbsp;' : raceText[i];
+        if (i < typedLen) {
+          html += `<span class="${inp[i] === raceText[i] ? 'char-correct' : 'char-wrong'}">${ch}</span>`;
+        } else if (i === typedLen) {
+          html += `<span class="char-current">${ch}</span>`;
+        } else {
+          html += `<span class="char-pending">${ch}</span>`;
+        }
+      }
+      el.innerHTML = html;
+    }
+
+    function finishRace() {
+      raceDone = true;
+      racers[ME].done = true;
+      racers[ME].progress = 100;
+      document.getElementById('race-input').disabled = true;
+      botIntervals.forEach(clearInterval);
+
+      // Determine place
+      const finished = Object.entries(racers)
+        .filter(([, r]) => r.done)
+        .sort((a, b) => b[1].wpm - a[1].wpm);
+      const myPlace = finished.findIndex(([n]) => n === ME) + 1;
+      const placeEmoji = ['🥇', '🥈', '🥉'][myPlace - 1] || `#${myPlace}`;
+
+      const banner = document.getElementById('finish-banner');
+      document.getElementById('finish-place').textContent = `${placeEmoji} You finished ${myPlace === 1 ? '1st' : myPlace === 2 ? '2nd' : myPlace === 3 ? '3rd' : myPlace + 'th'}!`;
+      document.getElementById('finish-stats').textContent = `Your speed: ${myWpm} WPM`;
+      banner.classList.add('show');
+
+      document.getElementById('race-status').textContent = '🏁 Race finished!';
+      updateRacersUI();
+    }
+
+    // ── UI ────────────────────────────────────────────────────────────────────
+    function updateRacersUI() {
+      const bar = document.getElementById('racers-bar');
+      const sorted = Object.entries(racers).sort((a, b) => b[1].progress - a[1].progress);
+      bar.innerHTML = sorted.map(([name, r], idx) => {
+        const isMe = name === ME;
+        const emoji = ['🥇','🥈','🥉'][idx] || '🏃';
+        return `
+          <div class="racer-row ${isMe ? 'you' : ''}">
+            <span class="racer-emoji">${emoji}</span>
+            <div class="racer-avatar">${name[0].toUpperCase()}</div>
+            <div class="racer-name">${name}${isMe ? ' <span style="font-size:0.65rem;color:var(--accent)">(you)</span>' : ''}</div>
+            <div class="racer-track">
+              <div class="racer-fill" style="width:${r.progress.toFixed(1)}%"></div>
+            </div>
+            <div class="racer-wpm">${r.wpm > 0 ? r.wpm + ' wpm' : '—'}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function resetRace() {
+      raceStarted = false;
+      raceDone = false;
+      raceStartTime = null;
+      myWpm = 0;
+      botIntervals.forEach(clearInterval);
+      botIntervals = [];
+
+      document.getElementById('race-input').value = '';
+      document.getElementById('race-input').disabled = true;
+      document.getElementById('race-status').textContent = 'Click Ready to race again!';
+      document.getElementById('finish-banner').classList.remove('show');
+      document.getElementById('countdown-wrap').style.display = 'none';
+      document.getElementById('ready-btn').disabled = false;
+
+      if (currentRoom) {
+        raceText = RACE_TEXTS[Math.floor(Math.random() * RACE_TEXTS.length)];
+        renderRaceText(-1);
+        Object.keys(racers).forEach(n => {
+          racers[n].wpm = 0; racers[n].progress = 0; racers[n].done = false;
+        });
+        updateRacersUI();
+      }
+    }
+
+    // ── INIT ──────────────────────────────────────────────────────────────────
+    updateRacersUI();
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.dataset.theme === 'dark';
+      html.dataset.theme = isDark ? 'light' : 'dark';
+      document.querySelector('.theme-toggle').textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('theme', html.dataset.theme);
+    }
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      document.documentElement.dataset.theme = saved;
+      document.querySelector('.theme-toggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+    }
+  </script>
+</body>
+</html>

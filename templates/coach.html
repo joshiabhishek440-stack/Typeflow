@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Coach — TypeFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .coach-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .coach-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      text-align: center;
+    }
+    .coach-stat-val {
+      font-family: var(--font-mono);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .coach-stat-lbl {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .coach-output {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      min-height: 180px;
+      font-size: 0.975rem;
+      line-height: 1.8;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      animation: fadeUp 0.4s ease both;
+    }
+    .coach-output.loading {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .tip-section {
+      margin-top: 10px;
+      padding: 16px 20px;
+      background: rgba(124,106,247,0.07);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+    .ask-bar {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .ask-bar input {
+      flex: 1;
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-family: var(--font-main);
+      font-size: 0.925rem;
+      color: var(--text-primary);
+      outline: none;
+    }
+    .ask-bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    @media (max-width: 768px) { .coach-stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="/dashboard" class="navbar-brand">
+        <div class="navbar-icon">⌨️</div>
+        <span class="navbar-title">Type<span>Flow</span></span>
+      </a>
+      <div class="navbar-menu">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+        <a href="/dashboard" class="btn btn-ghost btn-sm">← Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="result-container">
+    <div class="page-header" style="animation: fadeUp 0.4s ease both;">
+      <h1 class="page-title">🤖 AI Coach</h1>
+      <p class="page-subtitle">Personalized feedback and tips based on your typing data.</p>
+    </div>
+
+    <!-- Your Stats -->
+    <div class="coach-stats">
+      <div class="coach-stat">
+        <div class="coach-stat-val">{{ avg_wpm }}</div>
+        <div class="coach-stat-lbl">Avg WPM</div>
+      </div>
+      <div class="coach-stat">
+        <div class="coach-stat-val">{{ avg_accuracy }}%</div>
+        <div class="coach-stat-lbl">Avg Accuracy</div>
+      </div>
+      <div class="coach-stat">
+        <div class="coach-stat-val">{{ best_wpm }}</div>
+        <div class="coach-stat-lbl">Best WPM</div>
+      </div>
+      <div class="coach-stat">
+        <div class="coach-stat-val">{{ test_count }}</div>
+        <div class="coach-stat-lbl">Tests Done</div>
+      </div>
+    </div>
+
+    <!-- AI Feedback -->
+    <div class="chart-card" style="margin-bottom:28px;">
+      <div class="card-header">
+        <div class="card-title">📋 Your Personalized Analysis</div>
+        <button class="btn btn-secondary btn-sm" onclick="getCoaching()" id="coach-btn">
+          🤖 Get AI Feedback
+        </button>
+      </div>
+
+      <div class="coach-output loading" id="coach-output">
+        Click "Get AI Feedback" to receive personalized coaching based on your stats.
+      </div>
+    </div>
+
+    <!-- Ask anything -->
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">💬 Ask the Coach</div>
+      </div>
+      <div class="coach-output" id="ask-output" style="min-height:80px;">
+        Ask any typing question below and get an instant answer.
+      </div>
+      <div class="ask-bar">
+        <input type="text" id="ask-input"
+               placeholder="e.g. How do I improve my accuracy? What finger should I use for F?"
+               onkeydown="if(event.key==='Enter') askCoach()">
+        <button class="btn btn-primary" onclick="askCoach()" id="ask-btn">Send →</button>
+      </div>
+    </div>
+
+    <div class="page-actions">
+      <a href="/test" class="btn btn-primary btn-lg">🚀 Start Practicing</a>
+      <a href="/dashboard" class="btn btn-ghost btn-lg">← Dashboard</a>
+    </div>
+  </main>
+
+  <script>
+    const userData = {
+      avg_wpm: {{ avg_wpm }},
+      avg_accuracy: {{ avg_accuracy }},
+      best_wpm: {{ best_wpm }},
+      test_count: {{ test_count }},
+      weak_keys: [{% for k in weak_keys %}"{{ k[0] }}"{% if not loop.last %},{% endif %}{% endfor %}],
+      recent: [{% for r in recent %}{wpm:{{r[0]}},acc:{{r[1]}},diff:"{{r[2]}}"}{% if not loop.last %},{% endif %}{% endfor %}]
+    };
+
+    async function getCoaching() {
+      const btn = document.getElementById('coach-btn');
+      const out = document.getElementById('coach-output');
+      btn.disabled = true;
+      btn.textContent = '⏳ Analyzing...';
+      out.className = 'coach-output loading';
+      out.textContent = 'Analyzing your typing data...';
+
+      const prompt = `You are a professional typing coach. Analyze this user's data and give specific, actionable advice in 3-4 short paragraphs.
+
+User stats:
+- Average WPM: ${userData.avg_wpm}
+- Average Accuracy: ${userData.avg_accuracy}%
+- Best WPM: ${userData.best_wpm}
+- Total tests completed: ${userData.test_count}
+- Most missed keys: ${userData.weak_keys.length ? userData.weak_keys.join(', ') : 'none tracked yet'}
+- Recent 5 tests: ${JSON.stringify(userData.recent)}
+
+Give honest, encouraging feedback. Mention specific weaknesses, what level they're at, drills to practice, and a realistic next goal. Be concise and direct.`;
+
+      try {
+        const response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 1000,
+            messages: [{ role: "user", content: prompt }]
+          })
+        });
+        const data = await response.json();
+        const text = data.content?.[0]?.text?.trim();
+        out.className = 'coach-output';
+        out.innerHTML = `<div class="tip-section">${text ? text.replace(/\n/g, '<br>') : 'Could not get feedback. Try again.'}</div>`;
+      } catch (e) {
+        out.className = 'coach-output';
+        out.textContent = 'AI coach unavailable. Make sure you have API access.';
+      }
+
+      btn.disabled = false;
+      btn.textContent = '🤖 Get AI Feedback';
+    }
+
+    async function askCoach() {
+      const input = document.getElementById('ask-input');
+      const btn   = document.getElementById('ask-btn');
+      const out   = document.getElementById('ask-output');
+      const q = input.value.trim();
+      if (!q) return;
+
+      btn.disabled = true;
+      out.className = 'coach-output loading';
+      out.textContent = 'Thinking...';
+
+      const prompt = `You are a helpful typing coach. The user has: avg ${userData.avg_wpm} WPM, ${userData.avg_accuracy}% accuracy, ${userData.test_count} tests done.
+
+User question: "${q}"
+
+Answer briefly and practically in 2-3 sentences. Focus on actionable advice.`;
+
+      try {
+        const response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 400,
+            messages: [{ role: "user", content: prompt }]
+          })
+        });
+        const data = await response.json();
+        const text = data.content?.[0]?.text?.trim();
+        out.className = 'coach-output';
+        out.innerHTML = `<strong style="color:var(--text-primary)">Q: ${q}</strong><br><br><div class="tip-section">${text ? text.replace(/\n/g, '<br>') : 'No response.'}</div>`;
+        input.value = '';
+      } catch (e) {
+        out.className = 'coach-output';
+        out.textContent = 'Could not reach AI. Try again.';
+      }
+      btn.disabled = false;
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.dataset.theme === 'dark';
+      html.dataset.theme = isDark ? 'light' : 'dark';
+      document.querySelector('.theme-toggle').textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('theme', html.dataset.theme);
+    }
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      document.documentElement.dataset.theme = saved;
+      document.querySelector('.theme-toggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+    }
+  </script>
+</body>
+</html>

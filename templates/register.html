@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — TypeFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">✨</div>
+        <h1>Create account</h1>
+        <p>Join thousands of typists improving every day</p>
+      </div>
+
+      {% if error %}
+      <div class="alert alert-error">
+        <span>⚠️</span> {{ error }}
+      </div>
+      {% endif %}
+
+      {% if success %}
+      <div class="alert alert-success">
+        <span>✅</span> {{ success }}
+      </div>
+      {% endif %}
+
+      <form method="POST" class="auth-form">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username"
+                 placeholder="Min. 3 characters" autocomplete="username" required>
+        </div>
+
+        <div class="form-group password-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password"
+                 placeholder="Min. 6 characters" autocomplete="new-password" required>
+          <span class="password-toggle" onclick="togglePwd('password', this)">👁️</span>
+        </div>
+
+        <div class="form-group password-group">
+          <label for="password_confirm">Confirm password</label>
+          <input type="password" id="password_confirm" name="password_confirm"
+                 placeholder="Re-enter your password" autocomplete="new-password" required>
+          <span class="password-toggle" onclick="togglePwd('password_confirm', this)">👁️</span>
+        </div>
+
+        <!-- Password strength bar -->
+        <div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;">Password strength</div>
+          <div style="height:4px; background:var(--border); border-radius:2px; overflow:hidden;">
+            <div id="strength-bar" style="height:100%; width:0; border-radius:2px; transition:all 0.4s ease;"></div>
+          </div>
+          <div id="strength-label" style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:4px;">
+          Create Account →
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="/login">Sign in</a>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:20px;">
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    </div>
+  </div>
+
+  <script>
+    function togglePwd(id, el) {
+      const input = document.getElementById(id);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      el.textContent = input.type === 'password' ? '👁️' : '🙈';
+    }
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.dataset.theme === 'dark';
+      html.dataset.theme = isDark ? 'light' : 'dark';
+      document.querySelector('.theme-toggle').textContent = isDark ? '🌙' : '☀️';
+      localStorage.setItem('theme', html.dataset.theme);
+    }
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      document.documentElement.dataset.theme = saved;
+      document.querySelector('.theme-toggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+    }
+
+    // Password strength
+    document.getElementById('password').addEventListener('input', function() {
+      const val = this.value;
+      const bar = document.getElementById('strength-bar');
+      const label = document.getElementById('strength-label');
+      let score = 0;
+      if (val.length >= 6) score++;
+      if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+      const levels = [
+        { w:'0%', c:'transparent', t:'' },
+        { w:'25%', c:'#f72585', t:'Weak' },
+        { w:'50%', c:'#fbbf24', t:'Fair' },
+        { w:'75%', c:'#06d6a0', t:'Good' },
+        { w:'100%', c:'#7c6af7', t:'Strong' },
+      ];
+      const lvl = levels[Math.min(score, 4)];
+      bar.style.width = lvl.w;
+      bar.style.background = lvl.c;
+      label.textContent = lvl.t;
+      label.style.color = lvl.c;
+    });
+  </script>
+</body>
+</html>

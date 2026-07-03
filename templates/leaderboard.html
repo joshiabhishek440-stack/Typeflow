@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaderboard — TypeFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="/dashboard" class="navbar-brand">
+        <div class="navbar-icon">⌨️</div>
+        <span class="navbar-title">Type<span>Flow</span></span>
+      </a>
+      <div class="navbar-menu">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+        <a href="/dashboard" class="btn btn-ghost btn-sm">← Dashboard</a>
+        {% if session.get('user') %}
+        <a href="/logout" class="btn btn-danger btn-sm">Logout</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <main class="result-container">
+
+    <div class="page-header" style="animation: fadeUp 0.4s ease both;">
+      <h1 class="page-title">🏆 Leaderboard</h1>
+      <p class="page-subtitle">Top typists ranked by their best WPM score. Can you claim the crown?</p>
+    </div>
+
+    <!-- ── TOP 3 PODIUM ── -->
+    {% if top|length >= 3 %}
+    <div class="podium-row">
+
+      <!-- 2nd place -->
+      <div class="podium-card silver">
+        <div class="podium-medal">🥈</div>
+        <div class="podium-avatar">{{ top[1]['username'][0].upper() }}</div>
+        <div class="podium-name">{{ top[1]['username'] }}
+          {% if top[1]['username'] == current_user %}<span class="you-badge">You</span>{% endif %}
+        </div>
+        <div class="podium-wpm">{{ top[1]['best_wpm'] }} <small>wpm</small></div>
+        <div class="podium-acc">{{ top[1]['avg_acc'] }}% avg acc</div>
+        <div class="podium-block silver-block">2</div>
+      </div>
+
+      <!-- 1st place -->
+      <div class="podium-card gold">
+        <div class="podium-crown">👑</div>
+        <div class="podium-medal">🥇</div>
+        <div class="podium-avatar gold-av">{{ top[0]['username'][0].upper() }}</div>
+        <div class="podium-name">{{ top[0]['username'] }}
+          {% if top[0]['username'] == current_user %}<span class="you-badge">You</span>{% endif %}
+        </div>
+        <div class="podium-wpm">{{ top[0]['best_wpm'] }} <small>wpm</small></div>
+        <div class="podium-acc">{{ top[0]['avg_acc'] }}% avg acc</div>
+        <div class="podium-block gold-block">1</div>
+      </div>
+
+      <!-- 3rd place -->
+      <div class="podium-card bronze">
+        <div class="podium-medal">🥉</div>
+        <div class="podium-avatar">{{ top[2]['username'][0].upper() }}</div>
+        <div class="podium-name">{{ top[2]['username'] }}
+          {% if top[2]['username'] == current_user %}<span class="you-badge">You</span>{% endif %}
+        </div>
+        <div class="podium-wpm">{{ top[2]['best_wpm'] }} <small>wpm</small></div>
+        <div class="podium-acc">{{ top[2]['avg_acc'] }}% avg acc</div>
+        <div class="podium-block bronze-block">3</div>
+      </div>
+
+    </div>
+    {% endif %}
+
+    <!-- ── FULL TABLE ── -->
+    <div class="table-card" style="animation: fadeUp 0.5s ease 0.15s both;">
+      <div class="card-header">
+        <div class="card-title">All Rankings</div>
+        <div class="card-badge">{{ top|length }} players</div>
+      </div>
+
+      {% if top %}
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Player</th>
+            <th>Best WPM</th>
+            <th>Avg Accuracy</th>
+            <th>Tests</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in top %}
+          <tr class="{% if row['username'] == current_user %}highlight-row{% endif %}">
+            <td>
+              <span class="rank-badge
+                {% if loop.index == 1 %}gold
+                {% elif loop.index == 2 %}silver
+                {% elif loop.index == 3 %}bronze
+                {% endif %}">
+                {% if loop.index == 1 %}🥇
+                {% elif loop.index == 2 %}🥈
+                {% elif loop.index == 3 %}🥉
+                {% else %}{{ loop.index }}
+                {% endif %}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div class="user-avatar" style="width:30px; height:30px; font-size:13px;">
+                  {{ row['username'][0].upper() }}
+                </div>
+                <span style="font-weight:600; color:var(--text-primary);">
+                  {{ row['username'] }}
+                  {% if row['username'] == current_user %}
+                  <span class="you-badge">You</span>
+                  {% endif %}
+                </span>
+              </div>
+            </td>
+            <td><span class="wpm-pill">⚡ {{ row['best_wpm'] }} <small style="opacity:.6; font-size:.7rem">wpm</small></span></td>
+            <td><span class="acc-pill">{{ row['avg_acc'] }}%</span></td>
+            <td style="color:var(--text-muted); font-family:var(--font-mono);">{{ row['tests'] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🏁</div>
+        <p>No results yet. Be the first to post a score!</p>
+        <a href="/test" class="btn btn-primary">Start Test →</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ── PER DIFFICULTY MINI BOARDS ── -->
+    <div class="diff-boards">
+      {% for diff, emoji in [('easy','🟢'), ('medium','🟡'), ('hard','🔴')] %}
+      <div class="diff-board-card" style="animation: fadeUp 0.5s ease {{ 0.2 + loop.index * 0.1 }}s both;">
+        <div class="card-header">
+          <div class="card-title">{{ emoji }} {{ diff|capitalize }}</div>
+        </div>
+        {% if diff_tops[diff] %}
+        <table class="results-table">
+          <thead><tr><th>#</th><th>Player</th><th>Best WPM</th></tr></thead>
+          <tbody>
+            {% for row in diff_tops[diff] %}
+            <tr class="{% if row['username'] == current_user %}highlight-row{% endif %}">
+              <td>
+                <span class="rank-badge
+                  {% if loop.index == 1 %}gold
+                  {% elif loop.index == 2 %}silver
+                  {% elif loop.index == 3 %}bronze{% endif %}">
+                  {{ loop.index }}
+                </span>
+              </td>
+              <td style="font-weight:600;">{{ row['username'] }}</td>
+              <td><span class="wpm-pill">⚡ {{ row['best_wpm'] }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="color:var(--text-muted); font-size:.875rem; padding:16px 0;">No {{ diff }} scores yet.</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="page-actions">
+      <a href="/test"      class="btn btn-primary btn-lg">🚀 Take a Test</a>
+      <a href="/dashboard" class="btn btn-ghost   btn-lg">← Dashboard</a>
+    </div>
+
+  </main>
+
+  <script>
+    function toggleTheme() {
+      const html   = document.documentElement;
+      const isDark = html.dataset.theme === 'dark';
+      html.dataset.theme = isDark ? 'light' : 'dark';
+      document.querySelector('.theme-toggle').textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('theme', html.dataset.theme);
+    }
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      document.documentElement.dataset.theme = saved;
+      document.querySelector('.theme-toggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+    }
+  </script>
+</body>
+</html>

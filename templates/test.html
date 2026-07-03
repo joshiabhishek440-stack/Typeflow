@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Typing Test — TypeFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="/dashboard" class="navbar-brand">
+        <div class="navbar-icon">⌨️</div>
+        <span class="navbar-title">Type<span>Flow</span></span>
+      </a>
+      <div class="navbar-menu">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+        <a href="/leaderboard" class="btn btn-ghost btn-sm">🏆 Board</a>
+        <a href="/achievements" class="btn btn-ghost btn-sm">🎖️ Badges</a>
+        <a href="/dashboard"   class="btn btn-ghost btn-sm">← Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="test-container">
+
+    <div class="page-header">
+      <h1 class="page-title">Typing Test 🎯</h1>
+      <p class="page-subtitle">Pick your difficulty and time mode. Timer starts on your first keystroke.</p>
+    </div>
+
+    <!-- ── MODE SELECTOR ── -->
+    <div class="mode-bar">
+
+      <div class="mode-group">
+        <span class="mode-label">⚙️ Difficulty</span>
+        <div class="mode-pills" id="diff-pills">
+          <button class="mode-pill" data-value="easy"   onclick="setDifficulty('easy')">Easy</button>
+          <button class="mode-pill active" data-value="medium" onclick="setDifficulty('medium')">Medium</button>
+          <button class="mode-pill" data-value="hard"   onclick="setDifficulty('hard')">Hard</button>
+        </div>
+        <select id="difficulty-select" style="display:none">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+
+      <div class="mode-group">
+        <span class="mode-label">⏱ Time</span>
+        <div class="mode-pills" id="time-pills">
+          <button class="mode-pill" data-value="15"  onclick="setTime(15)">15s</button>
+          <button class="mode-pill" data-value="30"  onclick="setTime(30)">30s</button>
+          <button class="mode-pill active" data-value="60"  onclick="setTime(60)">60s</button>
+          <button class="mode-pill" data-value="120" onclick="setTime(120)">120s</button>
+          <button class="mode-pill" data-value="0"   onclick="setTime(0)">∞</button>
+        </div>
+        <select id="time-select" style="display:none">
+          <option value="15">15s</option>
+          <option value="30">30s</option>
+          <option value="60" selected>60s</option>
+          <option value="120">120s</option>
+          <option value="0">Unlimited</option>
+        </select>
+      </div>
+
+      <button class="btn btn-ghost btn-sm" id="new-text-btn" title="Load new passage">
+        🔀 New Text
+      </button>
+
+    </div>
+
+    <!-- ── AI GENERATOR BAR ── -->
+    <div class="mode-bar" style="margin-bottom:24px; gap:12px;">
+      <span class="mode-label">🤖 AI Passage</span>
+      <input type="text" id="ai-topic" placeholder="Topic (optional): e.g. space, cricket, cooking..."
+        style="flex:1;padding:8px 14px;background:var(--bg-secondary);border:1px solid var(--border);
+               border-radius:var(--radius-md);font-family:var(--font-main);font-size:0.875rem;
+               color:var(--text-primary);outline:none;min-width:0;">
+      <button id="ai-generate-btn" class="btn btn-secondary btn-sm">
+        ✨ Generate with AI
+      </button>
+    </div>
+
+    <!-- ── TEST CARD ── -->
+    <div class="test-card">
+
+      <div class="text-display" id="text-display" aria-label="Text to type"></div>
+
+      <div class="live-stats">
+        <div class="live-stat">
+          <div class="live-stat-label">⚡ WPM</div>
+          <div class="live-stat-value" id="wpm-display">0</div>
+        </div>
+        <div class="live-stat">
+          <div class="live-stat-label">🎯 Accuracy</div>
+          <div class="live-stat-value" id="accuracy-display">—</div>
+        </div>
+        <div class="live-stat">
+          <div class="live-stat-label">⏱ Time</div>
+          <div class="live-stat-value" id="time-display">60s</div>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <span class="input-label">Start typing here</span>
+        <textarea id="input" class="input-box"
+                  placeholder="Click here and begin typing..."
+                  oninput="checkTyping()"
+                  autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      </div>
+
+      <div class="result-message" id="result"></div>
+
+      <form method="POST" action="/save_result" class="test-actions">
+        <input type="hidden" name="wpm"        id="wpm">
+        <input type="hidden" name="accuracy"   id="accuracy">
+        <input type="hidden" name="difficulty" id="difficulty-input" value="medium">
+        <input type="hidden" name="time_mode"  id="time-mode-input"  value="60">
+        <input type="hidden" name="weak_keys"  id="weak-keys-input"  value="{}">
+
+        <button type="button" class="btn btn-ghost" onclick="resetTest()">🔄 Reset</button>
+        <a href="/weak_keys" class="btn btn-ghost">🔑 Weak Keys</a>
+        <a href="/dashboard" class="btn btn-ghost">← Back</a>
+        <button type="submit" class="btn btn-primary btn-lg" id="submit-btn" disabled>
+          💾 Save Result
+        </button>
+      </form>
+
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script>
+    function setDifficulty(val) {
+      document.getElementById('difficulty-select').value = val;
+      document.querySelectorAll('#diff-pills .mode-pill').forEach(b =>
+        b.classList.toggle('active', b.dataset.value === val));
+      currentDifficulty = val;
+      resetTest();
+    }
+
+    function setTime(val) {
+      document.getElementById('time-select').value = String(val);
+      document.querySelectorAll('#time-pills .mode-pill').forEach(b =>
+        b.classList.toggle('active', b.dataset.value === String(val)));
+      currentTimeMode = val;
+      document.getElementById('time-display').textContent = val > 0 ? val + 's' : '0s';
+      resetTest();
+    }
+  </script>
+</body>
+</html>
